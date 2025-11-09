@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>Untitled</title>
+    
+
+  </head>
+    
+  <body>
+  margin: 5px;
+      cursor<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <title>ババ抜きゲーム 🎴</title>
+  <style>
+    body {
+      font-family: "Segoe UI Emoji", sans-serif;
+      background: #0b132b;
+      color: #fff;
+      text-align: center;
+      padding: 20px;
+    }
+    h1 {
+      color: #ffcc00;
+    }
+    #player, #computer {
+      margin: 20px 0;
+    }
+    .card {
+      font-size: 2rem;
+: pointer;
+      transition: transform 0.2s;
+    }
+    .card:hover {
+      transform: scale(1.3);
+    }
+    #message {
+      font-size: 1.2rem;
+      margin-top: 20px;
+      color: #00ffcc;
+    }
+    button {
+      background: #ffcc00;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 20px;
+      font-size: 1rem;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+    button:hover {
+      background: #ffd633;
+    }
+  </style>
+</head>
+<body>
+  <h1>🎴 ババ抜きゲーム 🃟</h1>
+  <div id="computer">
+    <h2>💻 コンピュータの手札（<span id="computerCount"></span>枚）</h2>
+    <div id="computerCards"></div>
+  </div>
+  <hr>
+  <div id="player">
+    <h2>👤 あなたの手札</h2>
+    <div id="playerCards"></div>
+  </div>
+  <p id="message"></p>
+  <button id="restartBtn" style="display:none;">もう一度遊ぶ</button>
+
+  <script>
+    const cardEmojis = {
+      "A♠":"🂡","2♠":"🂢","3♠":"🂣","4♠":"🂤","5♠":"🂥","6♠":"🂦","7♠":"🂧","8♠":"🂨","9♠":"🂩","10♠":"🂪","11♠":"🂫","12♠":"🂭","13♠":"🂮",
+      "A♥":"🂱","2♥":"🂲","3♥":"🂳","4♥":"🂴","5♥":"🂵","6♥":"🂶","7♥":"🂷","8♥":"🂸","9♥":"🂹","10♥":"🂺","11♥":"🂻","12♥":"🂽","13♥":"🂾",
+      "A♦":"🃁","2♦":"🃂","3♦":"🃃","4♦":"🃄","5♦":"🃅","6♦":"🃆","7♦":"🃇","8♦":"🃈","9♦":"🃉","10♦":"🃊","11♦":"🃋","12♦":"🃍","13♦":"🃎",
+      "A♣":"🃑","2♣":"🃒","3♣":"🃓","4♣":"🃔","5♣":"🃕","6♣":"🃖","7♣":"🃗","8♣":"🃘","9♣":"🃙","10♣":"🃚","11♣":"🃛","12♣":"🃝","13♣":"🃞",
+      "JOKER":"🃟"
+    };
+
+    let player = [], computer = [], turn = 0;
+
+    function createDeck() {
+      const suits = ["♠", "♥", "♦", "♣"];
+      const ranks = ["A","2","3","4","5","6","7","8","9","10","11","12","13"];
+      let deck = [];
+      for (let s of suits) for (let r of ranks) deck.push(r + s);
+      deck.push("JOKER");
+      return deck.sort(() => Math.random() - 0.5);
+    }
+
+    function removePairs(hand) {
+      const counts = {};
+      for (let c of hand) {
+        const rank = c === "JOKER" ? "JOKER" : c.match(/^A|10|[2-9]|11|12|13/)[0];
+        counts[rank] = (counts[rank] || 0) + 1;
+      }
+      return hand.filter(c => {
+        const rank = c === "JOKER" ? "JOKER" : c.match(/^A|10|[2-9]|11|12|13/)[0];
+        return counts[rank] % 2 === 1;
+      });
+    }
+
+    function render() {
+      const playerDiv = document.getElementById("playerCards");
+      const computerDiv = document.getElementById("computerCards");
+      const computerCount = document.getElementById("computerCount");
+      const msg = document.getElementById("message");
+
+      playerDiv.innerHTML = "";
+      computerDiv.innerHTML = "";
+
+      player.forEach(card => {
+        const span = document.createElement("span");
+        span.className = "card";
+        span.textContent = cardEmojis[card];
+        playerDiv.appendChild(span);
+      });
+
+      computer.forEach((_, i) => {
+        const span = document.createElement("span");
+        span.className = "card";
+        span.textContent = "🂠";
+        span.onclick = () => playerTurn(i);
+        computerDiv.appendChild(span);
+      });
+
+      computerCount.textContent = computer.length;
+      msg.textContent = turn === 0 ? "あなたの番です。上のカードから1枚選んでください。" : "";
+    }
+
+    function checkWin() {
+      if (player.length === 0) {
+        document.getElementById("message").textContent = "🎉 あなたの勝ち！";
+        document.getElementById("restartBtn").style.display = "block";
+        document.getElementById("computerCards").innerHTML = "";
+        return true;
+      }
+      if (computer.length === 0) {
+        document.getElementById("message").textContent = "💻 コンピュータの勝ち！";
+        document.getElementById("restartBtn").style.display = "block";
+        document.getElementById("computerCards").innerHTML = "";
+        return true;
+      }
+      return false;
+    }
+
+    function playerTurn(index) {
+      if (turn !== 0) return;
+      const drawn = computer.splice(index, 1)[0];
+      player.push(drawn);
+      player = removePairs(player);
+      render();
+      if (checkWin()) return;
+      turn = 1;
+      setTimeout(computerTurn, 1000);
+    }
+
+    function computerTurn() {
+      const index = Math.floor(Math.random() * player.length);
+      const drawn = player.splice(index, 1)[0];
+      computer.push(drawn);
+      computer = removePairs(computer);
+      render();
+      if (checkWin()) return;
+      turn = 0;
+    }
+
+    function startGame() {
+      const deck = createDeck();
+      player = deck.filter((_, i) => i % 2 === 0);
+      computer = deck.filter((_, i) => i % 2 === 1);
+      player = removePairs(player);
+      computer = removePairs(computer);
+      turn = 0;
+      document.getElementById("restartBtn").style.display = "none";
+      render();
+    }
+
+    document.getElementById("restartBtn").onclick = startGame;
+
+    startGame();
+  </script>
+</body>
+</html>
+    
+  </body>
+  
+</html>
